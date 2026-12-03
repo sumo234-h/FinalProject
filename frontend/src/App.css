@@ -178,6 +178,43 @@ body {
   text-align: center;
 }
 
+/* FLOATING NOTIFICATIONS */
+.toast-stack {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  width: min(420px, calc(100% - 40px));
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.status-toast {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+  text-align: left;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+}
+
+.status-toast button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.5rem;
+  line-height: 1;
+  padding: 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
 /* EVENT GRID */
 .events-grid {
   display: grid;
@@ -293,7 +330,6 @@ button {
   transform: none;
 }
 
-/* Specific button spacing inside cards */
 .register-button {
   margin-top: 6px;
 }
@@ -335,6 +371,10 @@ button {
 .registration-panel p {
   color: #444444;
   line-height: 1.6;
+}
+
+.registration-panel p.error {
+  color: #b10f0f;
 }
 
 .registration-panel form {
@@ -504,5 +544,12 @@ button {
 
   .event-content h3 {
     font-size: 1.35rem;
+  }
+
+  .toast-stack {
+    top: auto;
+    bottom: 16px;
+    right: 12px;
+    width: calc(100% - 24px);
   }
 }

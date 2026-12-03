@@ -1,20 +1,24 @@
+// *** Full names: Jammes Kabbah, Najeeb Phillips, Dayon Turrentine
+// *** Course title: Database Systems
+// *** Submission date: December 3, 2026
+// *** Assignment: Final Project - CampusConnect
+// *** Purpose: React frontend for browsing events and managing registrations
 
-// ***   Full names: Jammes Kabbah, Najeeb Phillips, Dayon Turrentine
-// ***    Course title: Database Systems
-// ***   Submission date: December 3, 2026
-// ***   Assignment: Final Project - CampusConnect
-// ***   Purpose: React frontend for browsing events and managing registrations
+import { useEffect, useState } from 'react';
+import './App.css';
 
-   import { useEffect, useState } from 'react';
-   import './App.css';
+// ============================================================
+// DATABASE REFERENCE DATA
+// Location and category IDs correspond to the MySQL database.
+// ============================================================
 
 // Locations stored in MySQL
-      const locations = [
-     { id: 1, name: 'Student Center - 101' },
-     { id: 2, name: 'Science Building - 205' },
-     { id: 3, name: 'Library - Conference Room' },
-     { id: 4, name: 'Athletic Center - Gym' },
-    { id: 5, name: 'Business Building - Room 310' }
+const locations = [
+  { id: 1, name: 'Student Center - 101' },
+  { id: 2, name: 'Science Building - 205' },
+  { id: 3, name: 'Library - Conference Room' },
+  { id: 4, name: 'Athletic Center - Gym' },
+  { id: 5, name: 'Business Building - Room 310' }
 ];
 
 // Categories stored in MySQL
@@ -26,9 +30,16 @@ const categories = [
   { id: 5, name: 'Community Service' }
 ];
 
+// ============================================================
+// HELPER FUNCTIONS
+// These functions handle validation, formatting, and responses.
+// ============================================================
+
+// Validate the format of an email address.
 const validEmail = value =>
   /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
+// Create an empty object for the Add New Event form.
 function emptyEvent() {
   return {
     event_name: '',
@@ -40,6 +51,7 @@ function emptyEvent() {
   };
 }
 
+// Convert MySQL dates into a readable month/day/year format.
 function formatDate(value) {
   const datePart = String(value).slice(0, 10);
   const [year, month, day] = datePart.split('-');
@@ -49,6 +61,32 @@ function formatDate(value) {
   return `${Number(month)}/${Number(day)}/${year}`;
 }
 
+// Convert MySQL 24-hour time into a readable 12-hour format.
+// Example: 14:00:00 becomes 2:00 PM.
+// This only changes the displayed time, not the database value.
+function formatTime(value) {
+  if (!value) return 'Not specified';
+
+  const time = String(value).trim();
+
+  const match = time.match(
+    /^(\d{1,2}):([0-5]\d)(?::[0-5]\d(?:\.\d+)?)?$/
+  );
+
+  if (!match) return time;
+
+  const hour = Number(match[1]);
+  const minutes = match[2];
+
+  if (hour < 0 || hour > 23) return time;
+
+  const period = hour >= 12 ? 'PM' : 'AM';
+  const displayHour = hour % 12 || 12;
+
+  return `${displayHour}:${minutes} ${period}`;
+}
+
+// Read and validate JSON responses from the Node.js server.
 async function readJSON(response) {
   const text = await response.text();
 
@@ -63,7 +101,12 @@ async function readJSON(response) {
   }
 }
 
-// Reusable event information with icons
+// ============================================================
+// REUSABLE REACT COMPONENTS
+// Shared components reduce repeated interface code.
+// ============================================================
+
+// Display event information on the Home and Admin pages.
 function EventDetails({ event }) {
   const locationText = [
     event.building_name,
@@ -72,6 +115,7 @@ function EventDetails({ event }) {
 
   return (
     <div className="event-details">
+
       <p className="event-detail">
         <span className="detail-icon" aria-hidden="true">
           📅
@@ -88,7 +132,7 @@ function EventDetails({ event }) {
         </span>
         <span>
           <strong>Time:</strong>{' '}
-          {event.event_time}
+          {formatTime(event.event_time)}
         </span>
       </p>
 
@@ -111,18 +155,65 @@ function EventDetails({ event }) {
           {event.category_name || 'Other'}
         </span>
       </p>
+
     </div>
   );
 }
 
+// Floating notifications remain visible while scrolling.
+// Success messages disappear automatically after six seconds.
+// Error messages remain visible until manually dismissed.
+function StatusToast({ message, onDismiss, isError = false }) {
+  useEffect(() => {
+    if (isError) return;
+
+    const timer = window.setTimeout(() => {
+      onDismiss('');
+    }, 6000);
+
+    return () => window.clearTimeout(timer);
+  }, [message, onDismiss, isError]);
+
+  return (
+    <div
+      className={`status-toast ${
+        isError ? 'error' : 'success-message'
+      }`}
+    >
+      <span role={isError ? 'alert' : 'status'}>
+        {message}
+      </span>
+
+      <button
+        type="button"
+        aria-label="Dismiss notification"
+        onClick={() => onDismiss('')}
+      >
+        ×
+      </button>
+    </div>
+  );
+}
+
+// ============================================================
+// MAIN APPLICATION
+// Manages navigation, events, registrations, and administration.
+// ============================================================
+
 function App() {
-  // Events
+
+  // ----------------------------------------------------------
+  // APPLICATION STATE
+  // React state updates the interface when application data changes.
+  // ----------------------------------------------------------
+
+  // Events and navigation
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState('events');
 
-  // New: category filtering
+  // Category filtering
   const [selectedCategory, setSelectedCategory] =
     useState('All Events');
 
@@ -152,7 +243,58 @@ function App() {
   const [savingEvent, setSavingEvent] = useState(false);
   const [deletingEventId, setDeletingEventId] = useState(null);
 
-  // SELECT: Load events from MySQL
+  // Automatic form scrolling
+  const [scrollRequest, setScrollRequest] = useState(null);
+
+  // ----------------------------------------------------------
+  // AUTOMATIC FORM NAVIGATION
+  // Scroll to registration, add event, and edit event forms.
+  // ----------------------------------------------------------
+
+  function requestFormScroll(id) {
+    setScrollRequest({ id });
+  }
+
+  // Scroll after React renders the requested form.
+  // Account for the height of the sticky navigation bar.
+  useEffect(() => {
+    if (!scrollRequest) return;
+
+    const frame = window.requestAnimationFrame(() => {
+      const panel = document.getElementById(scrollRequest.id);
+
+      if (!panel) return;
+
+      const navbar = document.querySelector('.navbar');
+
+      const offset =
+        (navbar?.getBoundingClientRect().height || 0) + 20;
+
+      const top =
+        panel.getBoundingClientRect().top +
+        window.scrollY -
+        offset;
+
+      window.scrollTo({
+        top: Math.max(0, top),
+        behavior: window.matchMedia(
+          '(prefers-reduced-motion: reduce)'
+        ).matches
+          ? 'instant'
+          : 'smooth'
+      });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [scrollRequest]);
+
+  // ----------------------------------------------------------
+  // DATABASE READ OPERATIONS
+  // SQL concepts: SELECT and JOIN
+  // The Express backend retrieves event information from MySQL.
+  // ----------------------------------------------------------
+
+  // Load events when the application first starts.
   useEffect(() => {
     const controller = new AbortController();
 
@@ -187,6 +329,7 @@ function App() {
     return () => controller.abort();
   }, []);
 
+  // Reload event data after an event is added or updated.
   async function refreshEvents() {
     const response = await fetch('/events');
 
@@ -199,7 +342,7 @@ function App() {
     setError('');
   }
 
-  // New: filter events without changing the backend
+  // Filter events by category without changing the database.
   const filteredEvents =
     selectedCategory === 'All Events'
       ? events
@@ -207,7 +350,16 @@ function App() {
           event => event.category_name === selectedCategory
         );
 
+  // ----------------------------------------------------------
+  // STUDENT REGISTRATION
+  // SQL concept: INSERT INTO
+  // Allows students to register for campus events.
+  // ----------------------------------------------------------
+
+  // Open the registration form and automatically scroll to it.
   function openRegistration(event) {
+    requestFormScroll('student-registration-form');
+
     setSelectedEvent(event);
     setFirstName('');
     setLastName('');
@@ -216,18 +368,20 @@ function App() {
     setSuccess('');
   }
 
-  // INSERT: Register a student
+  // Validate student information and submit a registration.
   async function handleRegistration(e) {
     e.preventDefault();
 
     setFormError('');
     setSuccess('');
 
+    // Reject incomplete registration forms.
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
       setFormError('Please complete all fields.');
       return;
     }
 
+    // Reject incorrectly formatted email addresses.
     if (!validEmail(email)) {
       setFormError('Please enter a valid email address.');
       return;
@@ -236,6 +390,7 @@ function App() {
     setSubmitting(true);
 
     try {
+      // Send registration information to the Express backend.
       const response = await fetch('/registrations', {
         method: 'POST',
         headers: {
@@ -251,12 +406,15 @@ function App() {
 
       const data = await readJSON(response);
 
+      // Display errors returned by the server, including duplicates.
       if (!response.ok) {
         throw new Error(data.message || 'Registration failed.');
       }
 
+      // Display confirmation and close the registration form.
       setSuccess(data.message);
       setSelectedEvent(null);
+
     } catch (err) {
       setFormError(err.message);
     } finally {
@@ -264,7 +422,12 @@ function App() {
     }
   }
 
-  // INNER JOIN: Find student registrations
+  // ----------------------------------------------------------
+  // REGISTRATION LOOKUP
+  // SQL concepts: SELECT and INNER JOIN
+  // Retrieve a student's registrations using their email address.
+  // ----------------------------------------------------------
+
   async function handleSearch(e) {
     e.preventDefault();
 
@@ -282,17 +445,22 @@ function App() {
 
     try {
       const response = await fetch(
-        `/registrations?email=${encodeURIComponent(searchEmail.trim())}`
+        `/registrations?email=${encodeURIComponent(
+          searchEmail.trim()
+        )}`
       );
 
       const data = await readJSON(response);
 
       if (!response.ok) {
-        throw new Error(data.message || 'Unable to load registrations.');
+        throw new Error(
+          data.message || 'Unable to load registrations.'
+        );
       }
 
       setMyRegistrations(data);
       setSearched(true);
+
     } catch (err) {
       setSearchError(err.message);
     } finally {
@@ -300,7 +468,12 @@ function App() {
     }
   }
 
-  // DELETE: Cancel student registration
+  // ----------------------------------------------------------
+  // CANCEL REGISTRATION
+  // SQL concept: DELETE
+  // Removes a student's registration after confirmation.
+  // ----------------------------------------------------------
+
   async function handleCancel(registration) {
     if (
       !window.confirm(
@@ -326,6 +499,7 @@ function App() {
         throw new Error(data.message || 'Cancellation failed.');
       }
 
+      // Remove the canceled registration from the displayed results.
       setMyRegistrations(previous =>
         previous.filter(
           item => item.registration_id !== registration.registration_id
@@ -333,6 +507,7 @@ function App() {
       );
 
       setSearchSuccess(data.message);
+
     } catch (err) {
       setSearchError(err.message);
     } finally {
@@ -340,8 +515,15 @@ function App() {
     }
   }
 
-  // Open Edit Event form
+  // ----------------------------------------------------------
+  // ADMIN DASHBOARD FORM MANAGEMENT
+  // Prepare event information for creation and editing.
+  // ----------------------------------------------------------
+
+  // Open Edit Event form with the existing event information.
   function openEditEvent(event) {
+    requestFormScroll('admin-event-form');
+
     setNewEvent(null);
     setAdminError('');
     setAdminSuccess('');
@@ -350,22 +532,28 @@ function App() {
       event_id: event.event_id,
       event_name: event.event_name,
       event_date: String(event.event_date).slice(0, 10),
+
+      // Keep the time input in HH:MM format.
+      // AM/PM formatting is only used for displayed event details.
       event_time: String(event.event_time).slice(0, 5),
+
       description: event.description || '',
       location_id: Number(event.location_id),
       category_id: Number(event.category_id)
     });
   }
 
-  // Open Add New Event form
+  // Open an empty Add New Event form.
   function openNewEvent() {
+    requestFormScroll('admin-event-form');
+
     setEditingEvent(null);
     setNewEvent(emptyEvent());
     setAdminError('');
     setAdminSuccess('');
   }
 
-  // Update Add/Edit form fields
+  // Update the appropriate form when an administrator enters data.
   function updateAdminField(field, value) {
     if (editingEvent) {
       setEditingEvent(previous => ({
@@ -380,7 +568,11 @@ function App() {
     }
   }
 
-  // Client-side validation
+  // ----------------------------------------------------------
+  // CLIENT-SIDE EVENT VALIDATION
+  // Reject incomplete or excessively long event information.
+  // ----------------------------------------------------------
+
   function validateEvent(event) {
     if (
       !event.event_name.trim() ||
@@ -403,7 +595,12 @@ function App() {
     return '';
   }
 
-  // INSERT or UPDATE: Save event
+  // ----------------------------------------------------------
+  // ADD AND UPDATE EVENTS
+  // SQL concepts: INSERT INTO and UPDATE
+  // POST creates an event; PUT modifies an existing event.
+  // ----------------------------------------------------------
+
   async function handleSaveEvent(e) {
     e.preventDefault();
 
@@ -423,6 +620,7 @@ function App() {
     setSavingEvent(true);
 
     try {
+      // Select the appropriate API endpoint and HTTP method.
       const url = isEditing
         ? `/events/${editingEvent.event_id}`
         : '/events';
@@ -448,15 +646,18 @@ function App() {
         throw new Error(data.message || 'Unable to save event.');
       }
 
+      // Show confirmation and close the form after saving.
       setAdminSuccess(data.message);
       setEditingEvent(null);
       setNewEvent(null);
 
+      // Refresh the displayed events using the database.
       try {
         await refreshEvents();
       } catch (refreshError) {
         setAdminError(refreshError.message);
       }
+
     } catch (err) {
       setAdminError(err.message);
     } finally {
@@ -464,7 +665,12 @@ function App() {
     }
   }
 
-  // DELETE: Delete event from Admin Dashboard
+  // ----------------------------------------------------------
+  // DELETE EVENTS
+  // SQL concept: DELETE
+  // The backend prevents deletion of events with registrations.
+  // ----------------------------------------------------------
+
   async function handleDeleteEvent(event) {
     const confirmed = window.confirm(
       `Are you sure you want to delete "${event.event_name}"?\n\n` +
@@ -489,12 +695,14 @@ function App() {
         throw new Error(data.message || 'Unable to delete event.');
       }
 
+      // Remove the deleted event from the displayed event list.
       setEvents(previous =>
         previous.filter(
           item => item.event_id !== event.event_id
         )
       );
 
+      // Close any form associated with the deleted event.
       if (editingEvent?.event_id === event.event_id) {
         setEditingEvent(null);
       }
@@ -504,6 +712,7 @@ function App() {
       }
 
       setAdminSuccess(data.message);
+
     } catch (err) {
       setAdminError(err.message);
     } finally {
@@ -511,17 +720,28 @@ function App() {
     }
   }
 
+  // Determine whether the Add or Edit Event form is active.
   const activeAdminEvent = editingEvent || newEvent;
+
+  // ==========================================================
+  // APPLICATION USER INTERFACE
+  // React JSX renders the navigation, forms, and event cards.
+  // ==========================================================
 
   return (
     <div className="app">
 
-      {/* NAVIGATION */}
+      {/* ====================================================
+          NAVIGATION BAR
+          Provides access to the three main application pages.
+          ==================================================== */}
+
       <nav className="navbar">
         <div className="nav-content">
           <h2>CampusConnect</h2>
 
           <div className="nav-actions">
+
             <button
               type="button"
               onClick={() => setPage('events')}
@@ -542,12 +762,58 @@ function App() {
             >
               Admin Dashboard
             </button>
+
           </div>
         </div>
       </nav>
 
-      {/* HEADER */}
+      {/* FLOATING SUCCESS AND ERROR NOTIFICATIONS */}
+
+      <div className="toast-stack">
+
+        {page === 'events' && success && (
+          <StatusToast
+            message={success}
+            onDismiss={setSuccess}
+          />
+        )}
+
+        {page === 'registrations' && searchSuccess && (
+          <StatusToast
+            message={searchSuccess}
+            onDismiss={setSearchSuccess}
+          />
+        )}
+
+        {page === 'registrations' && searchError && (
+          <StatusToast
+            message={searchError}
+            onDismiss={setSearchError}
+            isError
+          />
+        )}
+
+        {page === 'admin' && adminSuccess && (
+          <StatusToast
+            message={adminSuccess}
+            onDismiss={setAdminSuccess}
+          />
+        )}
+
+        {page === 'admin' && adminError && (
+          <StatusToast
+            message={adminError}
+            onDismiss={setAdminError}
+            isError
+          />
+        )}
+
+      </div>
+
+      {/* PAGE HEADER: Content changes based on the active page. */}
+
       <header className="hero">
+
         <h1>
           {page === 'admin'
             ? 'Campus Event Management'
@@ -563,16 +829,24 @@ function App() {
               ? 'See and manage your upcoming campus activities.'
               : 'Connect with students, explore activities, and find your next campus experience.'}
         </p>
+
       </header>
 
       <main className="main-content">
 
-        {/* HOME PAGE */}
+        {/* ==================================================
+            HOME PAGE
+            Displays campus events and category filters.
+            ================================================== */}
+
         {page === 'events' && (
           <>
-            <h2 className="section-title">Upcoming Events</h2>
+            <h2 className="section-title">
+              Upcoming Events
+            </h2>
 
-            {/* NEW: CATEGORY FILTER */}
+            {/* CATEGORY FILTER BUTTONS */}
+
             <div
               className="category-filters"
               role="group"
@@ -602,14 +876,10 @@ function App() {
               )}
             </div>
 
+            {/* Loading and database error messages */}
+
             {loading && <p>Loading events...</p>}
             {error && <p className="error">{error}</p>}
-
-            {success && (
-              <p className="success-message" role="status">
-                {success}
-              </p>
-            )}
 
             {!loading && !error && filteredEvents.length === 0 && (
               <p className="empty-events">
@@ -620,7 +890,9 @@ function App() {
             )}
 
             {/* RESPONSIVE EVENT CARDS */}
+
             <div className="events-grid">
+
               {!loading && !error && filteredEvents.map(event => (
                 <article
                   className="event-card"
@@ -631,6 +903,7 @@ function App() {
                   </div>
 
                   <div className="event-content">
+
                     <h3>{event.event_name}</h3>
 
                     <p className="event-description">
@@ -646,19 +919,29 @@ function App() {
                     >
                       Register Now
                     </button>
+
                   </div>
                 </article>
               ))}
+
             </div>
 
-            {/* STUDENT REGISTRATION FORM */}
+            {/* ==============================================
+                STUDENT REGISTRATION FORM
+                Appears after a student selects an event.
+                ============================================== */}
+
             {selectedEvent && (
-              <section className="registration-panel">
+              <section
+                id="student-registration-form"
+                className="registration-panel"
+              >
                 <h2>
                   Register for {selectedEvent.event_name}
                 </h2>
 
                 <form onSubmit={handleRegistration} noValidate>
+
                   <label htmlFor="first-name">
                     First Name
                   </label>
@@ -696,6 +979,8 @@ function App() {
                     required
                   />
 
+                  {/* Display validation errors inside the form. */}
+
                   {formError && (
                     <p className="error" role="alert">
                       {formError}
@@ -719,22 +1004,31 @@ function App() {
                   >
                     Close Form
                   </button>
+
                 </form>
               </section>
             )}
           </>
         )}
 
-        {/* MY REGISTRATIONS */}
+        {/* ==================================================
+            MY REGISTRATIONS PAGE
+            Allows students to view and cancel registrations.
+            ================================================== */}
+
         {page === 'registrations' && (
           <section className="registration-panel">
+
             <h2>My Registrations</h2>
 
             <p>
               Enter your email to view registered campus events.
             </p>
 
+            {/* REGISTRATION SEARCH FORM */}
+
             <form onSubmit={handleSearch} noValidate>
+
               <label htmlFor="search-email">
                 Email Address
               </label>
@@ -756,26 +1050,20 @@ function App() {
                   ? 'Searching...'
                   : 'Find My Registrations'}
               </button>
+
             </form>
 
-            {searchError && (
-              <p className="error" role="alert">
-                {searchError}
-              </p>
-            )}
-
-            {searchSuccess && (
-              <p className="success-message" role="status">
-                {searchSuccess}
-              </p>
-            )}
+            {/* Display a message when no registrations are found. */}
 
             {searched && myRegistrations.length === 0 && (
               <p>No registrations found for this email.</p>
             )}
 
+            {/* DISPLAY STUDENT REGISTRATIONS */}
+
             {searched && myRegistrations.length > 0 && (
               <div>
+
                 <h3>Your Registered Events</h3>
 
                 {myRegistrations.map(registration => (
@@ -783,6 +1071,7 @@ function App() {
                     className="registered-event"
                     key={registration.registration_id}
                   >
+
                     <h3>{registration.event_name}</h3>
 
                     <p>
@@ -796,9 +1085,11 @@ function App() {
                       {formatDate(registration.event_date)}
                     </p>
 
+                    {/* Display registration times in AM/PM format. */}
+
                     <p>
                       <strong>Time:</strong>{' '}
-                      {registration.event_time}
+                      {formatTime(registration.event_time)}
                     </p>
 
                     <p>
@@ -817,16 +1108,24 @@ function App() {
                         ? 'Canceling...'
                         : 'Cancel Registration'}
                     </button>
+
                   </article>
                 ))}
+
               </div>
             )}
+
           </section>
         )}
 
-        {/* ADMIN DASHBOARD */}
+        {/* ==================================================
+            ADMIN DASHBOARD
+            Provides event creation, editing, and deletion.
+            ================================================== */}
+
         {page === 'admin' && (
           <section className="admin-dashboard">
+
             <h2 className="section-title">
               Admin Dashboard
             </h2>
@@ -834,6 +1133,8 @@ function App() {
             <p>
               Add, edit, or delete campus events.
             </p>
+
+            {/* ADD EVENT BUTTON */}
 
             <div className="admin-add-action">
               <button
@@ -847,29 +1148,22 @@ function App() {
             {loading && <p>Loading events...</p>}
             {error && <p className="error">{error}</p>}
 
-            {adminSuccess && (
-              <p className="success-message" role="status">
-                {adminSuccess}
-              </p>
-            )}
-
-            {adminError && (
-              <p className="error" role="alert">
-                {adminError}
-              </p>
-            )}
+            {/* ADMIN EVENT MANAGEMENT CARDS */}
 
             <div className="events-grid">
+
               {events.map(event => (
                 <article
                   className="event-card"
                   key={event.event_id}
                 >
+
                   <div className="event-header">
                     Manage Event
                   </div>
 
                   <div className="event-content">
+
                     <h3>{event.event_name}</h3>
 
                     <EventDetails event={event} />
@@ -892,14 +1186,24 @@ function App() {
                         ? 'Deleting...'
                         : 'Delete Event'}
                     </button>
+
                   </div>
                 </article>
               ))}
+
             </div>
 
-            {/* ADD OR EDIT EVENT FORM */}
+            {/* ==============================================
+                ADD OR EDIT EVENT FORM
+                One reusable form handles both operations.
+                ============================================== */}
+
             {activeAdminEvent && (
-              <section className="registration-panel">
+              <section
+                id="admin-event-form"
+                className="registration-panel"
+              >
+
                 <h2>
                   {editingEvent
                     ? 'Edit Event'
@@ -907,6 +1211,9 @@ function App() {
                 </h2>
 
                 <form onSubmit={handleSaveEvent} noValidate>
+
+                  {/* EVENT NAME */}
+
                   <label htmlFor="event-name">
                     Event Name
                   </label>
@@ -920,6 +1227,8 @@ function App() {
                     maxLength={100}
                     required
                   />
+
+                  {/* EVENT DATE */}
 
                   <label htmlFor="event-date">
                     Event Date
@@ -935,6 +1244,11 @@ function App() {
                     required
                   />
 
+                  {/* EVENT TIME
+                      Keep the browser's native time input.
+                      MySQL receives the original 24-hour value.
+                  */}
+
                   <label htmlFor="event-time">
                     Event Time
                   </label>
@@ -949,6 +1263,8 @@ function App() {
                     required
                   />
 
+                  {/* EVENT DESCRIPTION */}
+
                   <label htmlFor="event-description">
                     Description
                   </label>
@@ -962,6 +1278,10 @@ function App() {
                       updateAdminField('description', e.target.value)
                     }
                   />
+
+                  {/* EVENT LOCATION
+                      The location ID references the locations table.
+                  */}
 
                   <label htmlFor="event-location">
                     Location
@@ -987,6 +1307,10 @@ function App() {
                     ))}
                   </select>
 
+                  {/* EVENT CATEGORY
+                      The category ID references the categories table.
+                  */}
+
                   <label htmlFor="event-category">
                     Category
                   </label>
@@ -1011,6 +1335,8 @@ function App() {
                     ))}
                   </select>
 
+                  {/* SAVE EVENT BUTTON */}
+
                   <button
                     type="submit"
                     disabled={savingEvent}
@@ -1021,6 +1347,8 @@ function App() {
                         ? 'Save Changes'
                         : 'Save New Event'}
                   </button>
+
+                  {/* CANCEL FORM BUTTON */}
 
                   <button
                     type="button"
@@ -1034,18 +1362,27 @@ function App() {
                   >
                     Cancel
                   </button>
+
                 </form>
               </section>
             )}
+
           </section>
         )}
+
       </main>
+
+      {/* ====================================================
+          APPLICATION FOOTER
+          ==================================================== */}
 
       <footer className="footer">
         © 2026 CampusConnect — Database Final Project
       </footer>
+
     </div>
   );
 }
 
-export default App;   
+// Export the main application component.
+export default App;

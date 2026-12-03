@@ -1,19 +1,20 @@
 
- // *** Full name: [Your Name]
- // *** Course title: Database Systems
- // *** Submission date: December 3, 2026
- // *** Assignment: Final Project - CampusConnect
+// ***   Full names: Jammes Kabbah, Najeeb Phillips, Dayon Turrentine
+// ***    Course title: Database Systems
+// ***   Submission date: December 3, 2026
+// ***   Assignment: Final Project - CampusConnect
+// ***   Purpose: React frontend for browsing events and managing registrations
 
-import { useEffect, useState } from 'react';
-import './App.css';
+   import { useEffect, useState } from 'react';
+   import './App.css';
 
 // Locations stored in MySQL
-const locations = [
-  { id: 1, name: 'Student Center - 101' },
-  { id: 2, name: 'Science Building - 205' },
-  { id: 3, name: 'Library - Conference Room' },
-  { id: 4, name: 'Athletic Center - Gym' },
-  { id: 5, name: 'Business Building - Room 310' }
+      const locations = [
+     { id: 1, name: 'Student Center - 101' },
+     { id: 2, name: 'Science Building - 205' },
+     { id: 3, name: 'Library - Conference Room' },
+     { id: 4, name: 'Athletic Center - Gym' },
+    { id: 5, name: 'Business Building - Room 310' }
 ];
 
 // Categories stored in MySQL
@@ -1047,4 +1048,4 @@ function App() {
   );
 }
 
-export default App;
+export default App;   

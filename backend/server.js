@@ -1,8 +1,9 @@
  
- // *** Full name: [Your Name]
- // *** Course title: Database Systems
- // *** Submission date: December 3, 2026
- // *** Assignment: Final Project - CampusConnect
+// *** Full names: Jammes Kabbah, Najeeb Phillips, Dayon Turrentine
+// *** Course title: Database Management Systems
+// *** Submission date: December 3, 2026
+// *** Assignment: Final Project - CampusConnect
+// *** Purpose: Backend API for student event registration and management
 
 require('dotenv').config();
 

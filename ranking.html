@@ -1,0 +1,429 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>CampusConnect - Team Contribution Ranking</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f5f5f5;
+            color: #171717;
+            line-height: 1.7;
+        }
+
+        header {
+            background: #b91c1c;
+            color: white;
+            padding: 35px 20px;
+            text-align: center;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 32px;
+        }
+
+        header p {
+            margin: 6px 0;
+        }
+
+        main {
+            max-width: 1050px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        h2 {
+            font-size: 24px;
+            margin: 0 0 15px;
+        }
+
+        .intro {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .intro p {
+            color: #555;
+        }
+
+        .table-box {
+            background: white;
+            border-radius: 14px;
+            overflow-x: auto;
+            box-shadow: 0 5px 18px rgba(0,0,0,0.08);
+            margin-bottom: 40px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th {
+            background: #171717;
+            color: white;
+            text-align: left;
+            padding: 16px;
+        }
+
+        td {
+            padding: 15px 16px;
+            border-bottom: 1px solid #e5e5e5;
+        }
+
+        .percentage {
+            color: #b91c1c;
+            font-weight: bold;
+        }
+
+        .total-row {
+            background: #f1f1f1;
+            font-weight: bold;
+        }
+
+        .member-card {
+            background: white;
+            border: 1px solid #e5e5e5;
+            border-left: 5px solid #b91c1c;
+            border-radius: 14px;
+            padding: 28px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.06);
+        }
+
+        .member-card h3 {
+            font-size: 23px;
+            color: #b91c1c;
+            margin: 0 0 6px;
+        }
+
+        .role {
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 18px;
+        }
+
+        .statement {
+            background: #f9f9f9;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+
+        .member-card ol {
+            padding-left: 25px;
+        }
+
+        .member-card li {
+            margin-bottom: 12px;
+        }
+
+        .contribution-track {
+            height: 10px;
+            background: #e5e7eb;
+            border-radius: 20px;
+            overflow: hidden;
+            margin-top: 20px;
+        }
+
+        .contribution-fill {
+            height: 100%;
+            background: #b91c1c;
+        }
+
+        .contribution-label {
+            margin-top: 8px;
+            color: #b91c1c;
+            font-weight: bold;
+        }
+
+        footer {
+            background: #171717;
+            color: white;
+            text-align: center;
+            padding: 22px;
+            margin-top: 50px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 600px) {
+            header h1 {
+                font-size: 25px;
+            }
+
+            .member-card {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>CampusConnect</h1>
+        <p>Student Event Registration System</p>
+        <p>Database Systems - Final Project</p>
+    </header>
+
+    <main>
+
+        <section class="intro">
+            <h2>Statement of Team Contribution Ranking</h2>
+
+            <p>
+                This document identifies the three project
+                members, their responsibilities, and their
+                agreed percentages of overall project effort.
+            </p>
+        </section>
+
+        <!-- TEAM RANKING SUMMARY -->
+
+        <div class="table-box">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Rank</th>
+                        <th>Team Member</th>
+                        <th>Primary Responsibility</th>
+                        <th>Effort</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>1</td>
+                        <td>Jammes Kabbah</td>
+                        <td>Frontend Development</td>
+                        <td class="percentage">34%</td>
+                    </tr>
+
+                    <tr>
+                        <td>2 (Tie)</td>
+                        <td>Najeeb Phillips</td>
+                        <td>SQL Database Development</td>
+                        <td class="percentage">33%</td>
+                    </tr>
+
+                    <tr>
+                        <td>2 (Tie)</td>
+                        <td>Dayon Turrentine</td>
+                        <td>Backend Server Development</td>
+                        <td class="percentage">33%</td>
+                    </tr>
+
+                    <tr class="total-row">
+                        <td colspan="3">
+                            Total Team Effort
+                        </td>
+                        <td>100%</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- MEMBER 1 -->
+
+        <section class="member-card">
+
+            <h3>Member 1: Jammes Kabbah</h3>
+
+            <p class="role">
+                Primary Responsibility: Frontend Development
+            </p>
+
+            <div class="statement">
+                My teammates and I agree that I handled
+                <strong>34%</strong> of the overall project.
+                My specific tasks included:
+            </div>
+
+            <ol>
+                <li>
+                    Designed and implemented the
+                    CampusConnect frontend using React,
+                    JavaScript, JSX, and CSS.
+                </li>
+
+                <li>
+                    Developed the event browsing interface,
+                    including event cards displaying event
+                    names, dates, times, descriptions,
+                    locations, and categories.
+                </li>
+
+                <li>
+                    Implemented the student registration
+                    interface and the My Registrations page,
+                    allowing users to submit registration
+                    information and view their events.
+                </li>
+
+                <li>
+                    Built the Admin Dashboard interface
+                    for adding, editing, and deleting
+                    campus events.
+                </li>
+
+                <li>
+                    Styled the website using a responsive
+                    red, white, and black design and
+                    created event category filters.
+                </li>
+            </ol>
+
+            <div class="contribution-track">
+                <div
+                    class="contribution-fill"
+                    style="width:34%">
+                </div>
+            </div>
+
+            <p class="contribution-label">
+                Overall Contribution: 34%
+            </p>
+
+        </section>
+
+        <!-- MEMBER 2 -->
+
+        <section class="member-card">
+
+            <h3>Member 2: Najeeb Phillips</h3>
+
+            <p class="role">
+                Primary Responsibility: SQL Database Development
+            </p>
+
+            <div class="statement">
+                My teammates and I agree that I handled
+                <strong>33%</strong> of the overall project.
+                My specific tasks included:
+            </div>
+
+            <ol>
+                <li>
+                    Designed and implemented the
+                    CampusConnect relational database
+                    using MySQL and MySQL Workbench.
+                </li>
+
+                <li>
+                    Created the five database tables:
+                    students, locations, categories,
+                    events, and registrations.
+                </li>
+
+                <li>
+                    Defined primary keys, foreign keys,
+                    uniqueness constraints, and
+                    relationships between database tables.
+                </li>
+
+                <li>
+                    Developed SQL queries to demonstrate
+                    SELECT, INSERT INTO, UPDATE,
+                    DELETE, and INNER JOIN operations.
+                </li>
+
+                <li>
+                    Created the database EER diagram
+                    and prepared sample data and queries
+                    for database testing.
+                </li>
+            </ol>
+
+            <div class="contribution-track">
+                <div
+                    class="contribution-fill"
+                    style="width:33%">
+                </div>
+            </div>
+
+            <p class="contribution-label">
+                Overall Contribution: 33%
+            </p>
+
+        </section>
+
+        <!-- MEMBER 3 -->
+
+        <section class="member-card">
+
+            <h3>Member 3: Dayon Turrentine</h3>
+
+            <p class="role">
+                Primary Responsibility: Backend Server Development
+            </p>
+
+            <div class="statement">
+                My teammates and I agree that I handled
+                <strong>33%</strong> of the overall project.
+                My specific tasks included:
+            </div>
+
+            <ol>
+                <li>
+                    Developed the CampusConnect backend
+                    server using Node.js and Express.
+                </li>
+
+                <li>
+                    Configured the database connection
+                    between the Express application and
+                    the MySQL database.
+                </li>
+
+                <li>
+                    Implemented server API routes to
+                    retrieve campus events, register
+                    students, and retrieve or cancel
+                    student registrations.
+                </li>
+
+                <li>
+                    Implemented backend functionality
+                    for creating, updating, and deleting
+                    campus events through the
+                    Admin Dashboard.
+                </li>
+
+                <li>
+                    Added server-side input validation,
+                    error handling, and protection
+                    against duplicate event registrations.
+                </li>
+            </ol>
+
+            <div class="contribution-track">
+                <div
+                    class="contribution-fill"
+                    style="width:33%">
+                </div>
+            </div>
+
+            <p class="contribution-label">
+                Overall Contribution: 33%
+            </p>
+
+        </section>
+
+    </main>
+
+   
+
+</body>
+</html>
